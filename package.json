@@ -1,0 +1,19 @@
+{
+  "name": "resend-playwright-zerodrop",
+  "version": "1.0.0",
+  "description": "Testing Resend email flows with Playwright and ZeroDrop — OTPs and magic links auto-extracted. No regex, no shared inboxes.",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui"
+  },
+  "dependencies": {
+    "resend": "^4.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.45.0",
+    "zerodrop-client": "^0.2.2",
+    "typescript": "^5.0.0",
+    "@types/node": "^20.0.0"
+  }
+}
