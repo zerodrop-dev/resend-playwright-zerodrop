@@ -1,8 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { Resend } from "resend";
 import { ZeroDrop } from "zerodrop-client";
+import { resend, FROM, NEEDS_RESEND } from "./sender";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const mail = new ZeroDrop();
 
 /**
@@ -20,7 +19,7 @@ test("email verification via magic link", async ({ page }) => {
   await page.fill('[name="email"]', inbox);
   await page.click('[type="submit"]');
 
-  // ZeroDrop catches the Resend email in <1s
+  // ZeroDrop catches the Resend email
   const email = await mail.waitForLatest(inbox, {
     timeout: 15000,
     filter: { from: "noreply@yourdomain.com", hasMagicLink: true },
@@ -38,17 +37,18 @@ test("email verification via magic link", async ({ page }) => {
  * without needing a full app running.
  */
 test("resend delivers to zerodrop inbox", async () => {
+  test.skip(!resend || !FROM, NEEDS_RESEND);
   const inbox = mail.generateInbox();
 
   // Send directly via Resend SDK
-  const { error } = await resend.emails.send({
-    from: "Test <onboarding@resend.dev>",
+  const { error } = await resend!.emails.send({
+    from: FROM!,
     to: inbox,
     subject: "Verify your email",
     text: `Click to verify: https://yourapp.com/verify?token=abc123`,
   });
 
-  expect(error).toBeNull();
+  expect(error, error?.message).toBeNull();
 
   // ZeroDrop catches it
   const email = await mail.waitForLatest(inbox, { timeout: 15000 });

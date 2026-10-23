@@ -1,8 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { Resend } from "resend";
 import { ZeroDrop } from "zerodrop-client";
+import { resend, FROM, NEEDS_RESEND } from "./sender";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const mail = new ZeroDrop();
 
 /**
@@ -40,15 +39,18 @@ test("OTP verification flow", async ({ page }) => {
  * Direct send test — verify Resend OTP → ZeroDrop extraction
  */
 test("resend OTP email — otp auto-extracted", async () => {
+  test.skip(!resend || !FROM, NEEDS_RESEND);
   const inbox = mail.generateInbox();
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-  await resend.emails.send({
-    from: "Auth <onboarding@resend.dev>",
+  const { error } = await resend!.emails.send({
+    from: FROM!,
     to: inbox,
     subject: "Your verification code",
     text: `Your code is: ${otp}. It expires in 10 minutes.`,
   });
+
+  expect(error, error?.message).toBeNull();
 
   const email = await mail.waitForLatest(inbox, { timeout: 15000 });
 

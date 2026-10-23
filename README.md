@@ -12,7 +12,7 @@ Testing Resend email flows with Playwright — email verification, magic links, 
 git clone https://github.com/zerodrop-dev/resend-playwright-zerodrop
 cd resend-playwright-zerodrop
 npm install
-cp .env.example .env   # add RESEND_API_KEY
+cp .env.example .env   # add RESEND_API_KEY, RESEND_FROM and ZERODROP_API_KEY
 npx playwright install chromium
 npm test
 ```
@@ -37,14 +37,14 @@ import { Resend } from "resend";
 import { ZeroDrop } from "zerodrop-client";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
-const mail = new ZeroDrop();
+const mail = new ZeroDrop(); // reads ZERODROP_API_KEY
 
 test("email verification", async ({ page }) => {
   const inbox = mail.generateInbox(); // instant, no network request
 
   // Resend sends the email
   await resend.emails.send({
-    from: "Auth <onboarding@resend.dev>",
+    from: process.env.RESEND_FROM!, // an address on a domain you've verified in Resend
     to: inbox,
     subject: "Verify your email",
     text: "Click to verify: https://yourapp.com/verify?token=abc123",
@@ -83,9 +83,11 @@ npx playwright install chromium
 cp .env.example .env
 ```
 
-Add your `RESEND_API_KEY` from [resend.com](https://resend.com/api-keys).
+Fill in:
 
-ZeroDrop needs no API key — free, no signup.
+- `RESEND_API_KEY` from [resend.com/api-keys](https://resend.com/api-keys).
+- `RESEND_FROM`, an address on a domain you've verified at [resend.com/domains](https://resend.com/domains), such as `Auth <auth@yourdomain.com>`. Resend's shared `onboarding@resend.dev` only sends to your own Resend account's address, so it can't reach a ZeroDrop inbox. Without `RESEND_FROM`, the direct Resend → ZeroDrop tests are skipped.
+- `ZERODROP_API_KEY`, a free key from [zerodrop.dev/keys](https://zerodrop.dev/keys) (sign in with GitHub). Without a key, one sender can reach only 5 different inboxes a day, and a full run of this suite uses more. With a key, inbox names start with your key's prefix, only your key can read them, and they aren't limited.
 
 **3. Run tests**
 
@@ -105,6 +107,8 @@ npm test
 - run: npm test
 env:
   RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+  RESEND_FROM: Auth <auth@yourdomain.com>
+  ZERODROP_API_KEY: ${{ secrets.ZERODROP_API_KEY }}
   APP_URL: https://your-staging-url.com
 ```
 
@@ -120,9 +124,9 @@ Resend handles the sending side perfectly. The catching side — reading verific
 | Shared Gmail inbox | Race conditions in parallel test runs |
 | MailHog | Requires Docker, doesn't test real Resend delivery |
 
-ZeroDrop gives each test a real isolated inbox. Emails sent via Resend land in under 1 second. OTPs and magic links are extracted at Cloudflare's edge — your test just reads `email.otp` or `email.magicLink`.
+ZeroDrop gives each test a real isolated inbox, and emails sent via Resend arrive there for real. OTPs and magic links are extracted at Cloudflare's edge — your test just reads `email.otp` or `email.magicLink`.
 
-Free, no signup → [zerodrop.dev](https://zerodrop.dev)
+Free to try at [zerodrop.dev](https://zerodrop.dev); a free API key for CI at [zerodrop.dev/keys](https://zerodrop.dev/keys).
 
 ## Related
 
